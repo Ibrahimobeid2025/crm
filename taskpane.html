@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMD CRM</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#004677;--deep:#073043;--teal:#00a890;--ink:#0a2540;--muted:#5f7584;--line:#e3e8eb;--mist:#f4f6f7}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Jost,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fff}
+header{background:linear-gradient(160deg,#0a3a57,var(--navy) 50%,var(--deep));color:#fff;padding:16px 16px 14px}
+header b{font-weight:500;font-size:22px;letter-spacing:2px}
+header span{font-weight:300;font-size:13px;opacity:.85;margin-left:8px}
+main{padding:14px 16px 24px}
+.mail{background:var(--mist);border-radius:12px;padding:12px 14px;font-size:14px}
+.mail .s{font-weight:500;font-size:15px;margin-top:2px}
+.mail .m{color:var(--muted)}
+label{display:block;margin-top:14px;font-size:14px;color:var(--muted)}
+textarea,input{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px;color:var(--ink)}
+textarea{min-height:170px;resize:vertical}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:46px;margin-top:16px;border:0;border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-weight:500;font-size:16px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--line);margin-top:10px}
+.done{display:none;margin-top:16px;background:#e2f6f2;color:#00594d;border-radius:12px;padding:12px 14px;font-size:14px}
+.done.show{display:block}
+.done b{display:block;font-size:15px;margin-bottom:2px}
+kbd{background:#fff;border:1px solid #b9d9d2;border-radius:5px;padding:0 5px;font:inherit;font-weight:500}
+.err{color:#b3261e;font-size:14px;margin-top:10px}
+.sub{font-size:12px;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<header><b>CMD</b><span>Send to CRM</span></header>
+<main>
+  <div class="mail" id="mail">Loading this email…</div>
+  <label>Your call notes (optional)
+    <textarea id="notes" placeholder="Call w/ Jane (Partner): interested in add-ons, 7-8x range, wants CIM by Friday"></textarea></label>
+  <label>Project (optional)<input id="project" placeholder="Project Silo"></label>
+  <button class="btn" id="send">Send to CMD CRM</button>
+  <div class="done" id="done"><b>Copied. The CRM is opening.</b>Click anywhere on the CRM page and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (Mac: <kbd>⌘</kbd>+<kbd>V</kbd>). Check what the agent drafted, then Save.
+    <button class="btn alt" id="again">Copy again</button><button class="btn alt" id="open">Open the CRM</button></div>
+  <div class="err" id="err"></div>
+  <p class="sub">Only this email and your notes are sent. The CRM never sees the rest of your mailbox.</p>
+</main>
+<textarea id="clip" style="position:fixed;left:-9999px;top:0" aria-hidden="true"></textarea>
+<script>
+const CRM_URL='https://ibrahimobeid2025.github.io/crm/';
+let item=null,isCompose=false,payload='';
+const $=s=>document.getElementById(s);
+const get=(prop,opt)=>new Promise(r=>prop.getAsync(...(opt!==undefined?[opt]:[]),res=>r(res.status==='succeeded'?res.value:null)));
+const fmtAddr=a=>a?(a.displayName&&a.displayName!==a.emailAddress?`${a.displayName} <${a.emailAddress}>`:a.emailAddress):'';
+
+async function readItem(){
+  const body=await get(item.body,Office.CoercionType.Text)||'';
+  if(!isCompose){
+    return {from:item.from?.emailAddress||'',fromName:item.from?.displayName||'',to:(item.to||[]).map(fmtAddr),cc:(item.cc||[]).map(fmtAddr),
+      date:item.dateTimeCreated?new Date(item.dateTimeCreated).toISOString():'',subject:item.subject||'',messageId:item.internetMessageId||'',link:owaLink(),body};
+  }
+  const [subject,to,cc]=await Promise.all([get(item.subject),get(item.to),get(item.cc)]);
+  const me=Office.context.mailbox.userProfile;
+  return {from:me.emailAddress,fromName:me.displayName,to:(to||[]).map(fmtAddr),cc:(cc||[]).map(fmtAddr),date:new Date().toISOString(),subject:subject||'',messageId:'',link:'',body};
+}
+function owaLink(){
+  try{const id=Office.context.mailbox.convertToRestId(item.itemId,Office.MailboxEnums.RestVersion.v2_0);return 'https://outlook.office.com/mail/deeplink/read/'+encodeURIComponent(id)}catch{return ''}
+}
+function copy(text){
+  const fallback=()=>{const t=$('clip');t.value=text;t.select();return document.execCommand('copy')};
+  if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text).then(()=>true,fallback);
+  return Promise.resolve(fallback());
+}
+function openCrm(){
+  try{if(Office.context.ui.openBrowserWindow){Office.context.ui.openBrowserWindow(CRM_URL);return}}catch{}
+  window.open(CRM_URL,'_blank');
+}
+Office.onReady(async()=>{
+  item=Office.context.mailbox?.item;
+  if(!item){$('mail').textContent='Open an email first, then click Send to CRM.';$('send').disabled=true;return}
+  isCompose=typeof item.subject!=='string';
+  const subj=isCompose?(await get(item.subject)):item.subject;
+  const who=isCompose?'Draft you are writing':fmtAddr(item.from);
+  const m=$('mail');m.textContent='';
+  const a=document.createElement('div');a.className='m';a.textContent=who;
+  const b=document.createElement('div');b.className='s';b.textContent=subj||'(no subject)';
+  m.append(a,b);
+});
+$('send').onclick=async()=>{
+  $('err').textContent='';$('send').disabled=true;$('send').textContent='Preparing…';
+  try{
+    const data=await readItem();
+    data.v=1;data.notes=$('notes').value.trim();data.project=$('project').value.trim();
+    data.body=String(data.body).slice(0,20000);
+    payload='CMD-CRM-EMAIL:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    const ok=await copy(payload);
+    if(!ok)throw new Error('Outlook did not allow copying. Click Copy again.');
+    $('done').classList.add('show');openCrm();
+  }catch(e){$('err').textContent=e.message||'Something went wrong reading this email.'}
+  $('send').disabled=false;$('send').textContent='Send to CMD CRM';
+};
+$('again').onclick=async()=>{if(payload&&await copy(payload)){$('again').textContent='Copied'}};
+$('open').onclick=openCrm;
+</script>
+</body>
+</html>

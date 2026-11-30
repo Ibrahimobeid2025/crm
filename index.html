@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMD CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, pedigreed, quiet confidence; a banker's book, not a SaaS toy
+   IDEA: the CMD site itself: deep harbour navy band, thin white arcs, light geometric type, teal accent
+   PICTURE: the working book: live stats + activity under a navy band of sweeping arcs
+   COLOUR and TYPE: navy #004677, deep #073043, teal #00A890, slate #768995, mist #F4F4F4; Jost light (Liebling stand-in)
+   LAYOUT: fixed top bar, full-bleed navy hero, content to 1240px, cards and tables on white */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#061a26);--panel:light-dark(#ffffff,#0b2533);--mist:light-dark(#f4f6f7,#0e2c3c);
+--ink:light-dark(#0a2540,#e6eef3);--muted:light-dark(#5f7584,#93a9b6);--line:light-dark(#e3e8eb,#1c3d4f);
+--navy:#004677;--deep:#073043;--teal:#00a890;--teal-ink:light-dark(#00806e,#3fd0b6);--link:light-dark(#004677,#7cc4ee);
+--danger:light-dark(#b3261e,#ff8a80);--shadow:0 1px 2px rgba(7,48,67,.06),0 8px 24px rgba(7,48,67,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#fff}
+.brand:hover{text-decoration:none}
+.brand b{font-weight:500;font-size:26px;letter-spacing:2px;line-height:1}
+.brand span{font-size:11px;line-height:1.15;font-weight:300;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}
+.brand i{font-style:normal;margin-left:8px;padding-left:12px;border-left:1px solid rgba(255,255,255,.25);font-size:15px;font-weight:300;letter-spacing:.5px}
+nav.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav.tabs a{color:#cfe0ea;padding:10px 14px;border-radius:999px;font-size:15px;font-weight:400}
+nav.tabs a:hover{text-decoration:none;background:rgba(255,255,255,.08);color:#fff}
+nav.tabs a.on{background:rgba(255,255,255,.14);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--teal)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+.btn.ghost:hover{border-color:#fff}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn.danger{color:var(--danger)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--link);cursor:pointer;font-size:14px}
+.linkbtn.danger{color:var(--danger)}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(160deg,#0a3a57 0%,var(--navy) 45%,var(--deep) 100%);color:#fff;overflow:hidden}
+.hero svg.arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wrap{position:relative;padding-top:clamp(32px,5vw,64px);padding-bottom:clamp(28px,4vw,48px)}
+.hero h1{margin:0;font-weight:300;font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:.5px;text-wrap:balance}
+.hero p.lede{margin:10px 0 0;color:#cfe0ea;font-weight:300;font-size:17px;max-width:60ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:28px;background:rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
+.stat{background:rgba(7,48,67,.55);padding:16px 18px;backdrop-filter:blur(4px)}
+.stat b{display:block;font-size:clamp(28px,3.4vw,40px);font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:#cfe0ea}
+.herobar{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 320px;position:relative}
+.search input{width:100%;min-height:50px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.96);color:#0a2540;padding:0 20px 0 46px;font-size:16px}
+.search svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:#768995}
+.page-head{background:var(--deep);color:#fff;position:relative;overflow:hidden}
+.page-head .wrap{position:relative;padding-top:30px;padding-bottom:26px;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.page-head h1{margin:0;font-weight:300;font-size:clamp(28px,3.6vw,40px);line-height:1.08;letter-spacing:.5px}
+.page-head p{margin:4px 0 0;color:#cfe0ea;font-weight:300}
+.page-head .acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
+/* sections */
+.band{padding:clamp(24px,3.5vw,48px) 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px}
+h2.sec{font-size:20px;font-weight:500;margin:0 0 14px;display:flex;align-items:baseline;gap:10px}
+h2.sec small{font-size:14px;color:var(--muted);font-weight:400}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+.card+.card{margin-top:18px}
+.muted{color:var(--muted)}
+.empty{padding:28px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.empty b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
+.banner{background:light-dark(#fff6e0,#3a2f10);color:light-dark(#6b4b00,#ffd98a);padding:10px max(4vw,16px);font-size:14px;display:none}
+.banner.show{display:block}
+
+/* notes */
+.note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.note+.note{margin-top:12px}
+.nmeta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;color:var(--muted)}
+.kind{font-size:12px;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--mist);color:var(--ink)}
+.k-Call{background:light-dark(#e2f6f2,#0d3b35);color:var(--teal-ink)}
+.k-Meeting{background:light-dark(#e3eef6,#11344b);color:var(--link)}
+.k-Email{background:light-dark(#eef0f2,#1d3442)}
+.proj{font-weight:500;color:var(--ink)}
+.note h3{margin:8px 0 2px;font-size:17px;font-weight:500;line-height:1.3}
+.flink{font-size:14px;font-weight:500}
+.with{font-size:14px;color:var(--muted);margin-left:8px}
+.body{white-space:pre-wrap;font-size:15px;margin-top:8px;color:var(--ink);overflow-wrap:anywhere}
+.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.nact{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.nact a,.nact button{font-size:14px}
+
+/* tables */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar input[type=search]{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 18px;background:var(--panel);font-size:16px}
+.toolbar select{min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:var(--panel);font-size:15px}
+.tbl{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.tbl th{text-align:left;font-size:13px;font-weight:500;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);background:var(--mist)}
+.tbl td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.row{cursor:pointer}.tbl tr.row:hover td{background:var(--mist)}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .nm{font-weight:500}
+.chip{display:inline-block;font-size:12px;font-weight:500;padding:2px 10px;border-radius:999px;white-space:nowrap;background:var(--mist)}
+.s-Active{background:light-dark(#e2f6f2,#0d3b35);color:var(--teal-ink)}
+.s-Client{background:light-dark(#e3eef6,#11344b);color:var(--link)}
+.s-Warm{background:light-dark(#fdf1df,#3b2c12);color:light-dark(#8a5300,#ffc56e)}
+.s-Cold{background:var(--mist);color:var(--muted)}
+.nowrap{white-space:nowrap}
+
+/* bars */
+.bars .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.bars .t{height:10px;background:var(--mist);border-radius:6px;overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--navy);border-radius:6px}
+.bars .r:nth-child(2n) .t i{background:var(--teal)}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* firm detail */
+.fhead .meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:#cfe0ea;font-weight:300;margin-top:6px}
+.fhead .meta a{color:#9fd8ff}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.person{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.person:last-child{border-bottom:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:500;font-size:14px}
+.person b{font-weight:500;display:block}
+.person .d{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+
+/* ask */
+.ask{display:flex;gap:10px;flex-wrap:wrap}
+.ask input{flex:1 1 240px;min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 18px;background:var(--panel);font-size:16px}
+.answer{white-space:pre-wrap;margin-top:14px;font-size:15px}
+
+/* search results */
+.results{margin-top:14px;background:var(--panel);color:var(--ink);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.results a{display:flex;gap:10px;align-items:baseline;padding:11px 18px;border-bottom:1px solid var(--line);color:var(--ink)}
+.results a:hover{background:var(--mist);text-decoration:none}
+.results a span{font-size:13px;color:var(--muted)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(4,22,33,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow-y:auto}
+.overlay.show{display:flex}
+.sheet{background:var(--panel);color:var(--ink);border-radius:18px;width:min(760px,100%);box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.sheet header{background:var(--deep);color:#fff;padding:18px 22px;display:flex;align-items:center;gap:12px}
+.sheet header h2{margin:0;font-weight:400;font-size:21px;flex:1}
+.sheet header button{background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;width:44px;height:44px}
+.sheet .in{padding:20px 22px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form .full{grid-column:1/-1}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
+.form input,.form select,.form textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.form textarea{min-height:170px;resize:vertical;line-height:1.5}
+.form fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
+.form legend{font-size:14px;color:var(--muted);padding:0 6px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px}
+.checks label{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:32px}
+.checks input{min-height:auto;width:18px;height:18px}
+.foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.sub{font-size:13px;color:var(--muted)}
+.crow{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow input[type=checkbox]{width:18px;height:18px;min-height:auto}
+.mail{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);align-items:flex-start}
+.mail .mm{flex:1}
+.mail b{font-weight:500}
+.mail .s{font-size:15px}
+.mail .p{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mail .dt{font-size:13px;color:var(--muted);white-space:nowrap}
+.incrm{font-size:12px;color:var(--teal-ink);font-weight:500}
+.spin{display:flex;gap:12px;align-items:center;padding:24px 4px;color:var(--muted)}
+.spin i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--teal);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{background:light-dark(#fdecea,#3b1512);color:var(--danger);padding:12px 14px;border-radius:10px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:12px 20px;border-radius:999px;opacity:0;transition:.25s;z-index:60;font-size:15px;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;border:2px dashed var(--line);border-radius:16px;cursor:pointer;color:var(--muted);background:var(--mist)}
+.drop:hover,body.dragging .drop{border-color:var(--teal);color:var(--teal-ink)}
+.drop b{color:var(--ink);font-weight:500;font-size:18px}.drop span{max-width:46ch;font-size:14px}
+body.dragging::after{content:"Drop to add to the CRM";position:fixed;inset:12px;border:3px dashed var(--teal);border-radius:20px;background:rgba(0,168,144,.08);display:grid;place-items:center;font-size:24px;color:var(--teal-ink);z-index:70;pointer-events:none}
+.pastebox{display:flex;flex-direction:column;gap:6px;margin-top:14px;font-size:14px;color:var(--muted)}
+.pastebox input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.lock{position:fixed;inset:0;z-index:40;background:linear-gradient(160deg,#0a3a57 0%,var(--navy) 45%,var(--deep) 100%);color:#fff;display:grid;place-items:center;padding:20px;overflow:hidden}
+.lock svg.arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lockbox{position:relative;width:min(420px,100%);text-align:center}
+.lockbox .brand{justify-content:center;margin-bottom:28px}
+.lockbox h1{font-weight:300;font-size:clamp(28px,4vw,38px);margin:0 0 6px;letter-spacing:.5px}
+.lockbox p{color:#cfe0ea;font-weight:300;margin:0 0 22px}
+.lockbox form{display:flex;flex-direction:column;gap:12px}
+.lockbox input{min-height:50px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.96);color:#0a2540;padding:0 20px;font-size:16px;text-align:center}
+.lockbox .btn{min-height:50px}
+.lockmsg{min-height:22px;color:#ffd1cc;font-size:14px}
+.lockbox .linkbtn{color:#9fd8ff}
+.foot-band{background:var(--deep);color:#9fb6c4;font-size:13px;padding:22px 0;margin-top:30px}
+.hero-rise{animation:rise .7s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.hero-rise,.spin i{animation:none}.toast{transition:none}}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:minmax(0,1fr)}.crow{grid-template-columns:auto minmax(0,1fr)}.crow input:not([type=checkbox]){grid-column:2}.brand i{display:none}nav.tabs{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}nav.tabs a{flex:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.tbl td.num{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="CMD CRM home"><b>CMD</b><span>Global<br>Partners</span><i>Relationship CRM</i></a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#home" data-nav="home">Overview</a>
+      <a href="#firms" data-nav="firms">Firms</a>
+      <a href="#contacts" data-nav="contacts">Contacts</a>
+      <a href="#notes" data-nav="notes">Notes</a>
+    </nav>
+    <button class="btn ghost sm" data-act="me" id="gateBtn" hidden aria-label="Your name and sign out">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>You</button>
+    <button class="btn primary sm" data-act="upload" id="topOutlook">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      Add email
+    </button>
+  </div>
+</header>
+<div class="banner" id="banner" role="status"></div>
+<main id="main"><div class="wrap band"><div class="spin"><i></i>Opening the CMD book…</div></div></main>
+<footer class="foot-band"><div class="wrap">CMD Global Partners · Internal relationship CRM. Notes are visible to everyone on the CMD team.</div></footer>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+{
+/* ====== SETTINGS: filled in at setup ====== */
+const CONFIG={url:'https://YOUR-PROJECT.supabase.co',anonKey:'YOUR-ANON-KEY',teamEmail:'crm-team@cmdglobal.com'};
+/* ========================================== */
+const TYPES=['Private equity','Strategic / corporate','Family office','Lender / credit','Independent sponsor','Company / target','Advisor / intermediary','Other'];
+const SECTORS=['Healthcare','Industrials','Business services','TMT','Consumer','Energy & infrastructure','Financial services','Other'];
+const STATUSES=['Active','Warm','Cold','Client'];
+const KINDS=['Call','Meeting','Email','Note'];
+const GENERIC=/^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail|msn)\./i;
+
+const S={firms:[],contacts:[],notes:[],ready:{firms:0,contacts:0,notes:0},view:'home',firmId:null,
+  q:{home:'',firms:'',contacts:'',notes:''},f:{type:'',status:'',kind:'',proj:''},names:{},pending:new Set(),me:'',meName:'',canWrite:true};
+let sb=null,sample=null,started=false;const TABLES=['firms','contacts','notes'];const NAME_KEY='cmdcrm-name';
+const ls={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const O={draft:null};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const low=v=>String(v||'').toLowerCase();
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=ts=>ts?new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const noteTs=n=>n.date?Date.parse(n.date+'T12:00:00'):(n.createdAt||0);
+const firmById=id=>S.firms.find(f=>f.id===id);
+const contactById=id=>S.contacts.find(c=>c.id===id);
+const nameOf=v=>String(v||'');
+const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:(/^[\w.-]+\.[a-z]{2,}/i.test(u||'')?'https://'+u:'');
+const domainOf=s=>{const m=String(s||'').toLowerCase().match(/(?:@|https?:\/\/)?(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})/);return m?m[1]:''};
+const opts=(arr,sel,blank)=>(blank!==undefined?`<option value="">${esc(blank)}</option>`:'')+arr.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
+function lastTouch(firmId){let m=0;for(const n of S.notes)if(n.firmId===firmId)m=Math.max(m,noteTs(n));return m}
+function contactTouch(cid){let m=0;for(const n of S.notes)if((n.contactIds||[]).includes(cid))m=Math.max(m,noteTs(n));return m}
+const projects=()=>[...new Set(S.notes.map(n=>(n.project||'').trim()).filter(Boolean))].sort();
+const sortedNotes=()=>[...S.notes].sort((a,b)=>noteTs(b)-noteTs(a)||(b.createdAt||0)-(a.createdAt||0));
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+function banner(t){const b=$('#banner');b.textContent=t;b.classList.toggle('show',!!t)}
+function openModal(title,html){$('#sheet').innerHTML=`<header><h2>${esc(title)}</h2><button data-act="close" aria-label="Close">×</button></header><div class="in" id="min">${html}</div>`;$('#overlay').classList.add('show');setTimeout(()=>$('#sheet input:not([type=hidden]),#sheet textarea')?.focus(),30)}
+function closeModal(){$('#overlay').classList.remove('show');$('#sheet').innerHTML=''}
+function setModal(html){const m=$('#min');if(m)m.innerHTML=html}
+const spinner=t=>`<div class="spin"><i></i>${esc(t)}</div>`;
+
+/* ---------- data (Supabase) ---------- */
+function applyRow(t,row,delId){const arr=S[t];const id=delId||row?.id;const i=arr.findIndex(x=>x.id===id);if(delId){if(i>=0)arr.splice(i,1)}else{const v={id:row.id,...(row.data||{})};if(i>=0)arr[i]=v;else arr.push(v)}}
+async function loadAll(){
+  for(const t of TABLES){
+    let all=[],from=0;
+    for(;;){const {data,error}=await sb.from(t).select('id,data').range(from,from+999);if(error){banner('Could not load '+t+': '+error.message);break}all=all.concat(data);if(data.length<1000)break;from+=1000}
+    S[t]=all.map(r=>({id:r.id,...(r.data||{})}));S.ready[t]=1;
+  }
+  banner('');render();
+}
+function live(){
+  sb.channel('crm-live').on('postgres_changes',{event:'*',schema:'public'},p=>{
+    if(!TABLES.includes(p.table))return;
+    if(p.eventType==='DELETE')applyRow(p.table,null,p.old?.id);else applyRow(p.table,p.new);
+    render();
+  }).subscribe();
+}
+function authErr(error){return /jwt|auth|permission|row-level/i.test(error?.message||'')}
+async function write(path,data){
+  const [t,id]=path.split('/');
+  const {error}=await sb.from(t).upsert({id,data,updated_at:new Date().toISOString()});
+  if(error){if(authErr(error)){toast('Your session ended. Enter the team password again.');showLock()}else toast('Could not save: '+error.message);return false}
+  applyRow(t,{id,data});render();return true;
+}
+async function del(path){
+  const [t,id]=path.split('/');
+  const {error}=await sb.from(t).delete().eq('id',id);
+  if(error){toast('Could not delete: '+error.message);return false}
+  applyRow(t,null,id);render();return true;
+}
+function resolveNames(){}
+
+/* ---------- routing ---------- */
+function route(){
+  const h=location.hash.slice(1)||'home';
+  if(h.startsWith('firm-')){S.view='firm';S.firmId=h.slice(5)}
+  else{S.view=['home','firms','contacts','notes'].includes(h)?h:'home';S.firmId=null}
+  render();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- views ---------- */
+let shellKey='';
+const loaded=()=>S.ready.firms&&S.ready.contacts&&S.ready.notes;
+function render(){
+  if(!started)return;
+  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===S.view||(S.view==='firm'&&a.dataset.nav==='firms')));
+  $('#topOutlook').disabled=!S.canWrite;
+  const key=S.view+'|'+(S.firmId||'');
+  if(key!==shellKey){shellKey=key;$('#main').innerHTML=SHELL[S.view]();scrollTo(0,0)}
+  FILL[S.view]();
+}
+const ARCS=`<svg class="arcs" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+<g fill="none" stroke="#fff" stroke-linecap="round">
+<path d="M-60 300 C 260 40, 640 20, 1260 210" stroke-opacity=".22" stroke-width="1.6"/>
+<path d="M-80 220 C 300 330, 760 330, 1280 60" stroke-opacity=".14" stroke-width="1.2"/>
+<path d="M200 360 C 420 120, 820 60, 1280 120" stroke-opacity=".10" stroke-width="1"/>
+<path d="M-40 120 C 240 20, 520 10, 760 -40" stroke-opacity=".12" stroke-width="1"/></g>
+<g fill="#fff" fill-opacity=".05"><rect x="900" y="170" width="26" height="150"/><rect x="932" y="130" width="34" height="190"/><rect x="972" y="190" width="22" height="130"/><rect x="1000" y="100" width="40" height="220"/><rect x="1046" y="150" width="28" height="170"/><rect x="1080" y="200" width="30" height="120"/><rect x="1116" y="120" width="36" height="200"/><rect x="1158" y="180" width="42" height="140"/></g></svg>`;
+const pageHead=(title,sub,acts='')=>`<section class="page-head">${ARCS}<div class="wrap"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div><div class="acts">${acts}</div></div></section>`;
+const searchIcon=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+function greet(){const h=new Date().getHours();return (h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.me?', '+S.me.split(' ')[0]:'')}
+
+const SHELL={
+home:()=>`<section class="hero">${ARCS}<div class="wrap hero-rise">
+  <h1 id="greet">${esc(greet())}</h1>
+  <p class="lede">Every firm, contact and conversation CMD has, in one shared book.</p>
+  <div class="stats" id="stats"></div>
+  <div class="herobar">
+    <label class="search">${searchIcon}<input id="homeQ" type="search" placeholder="Search firms, people, notes, projects" aria-label="Search the CRM"></label>
+    <button class="btn ghost" data-act="paste">Paste notes</button>
+    <button class="btn ghost" data-act="new-note">New note</button>
+  </div>
+  <div id="homeRes"></div>
+</div></section>
+<div class="wrap band"><div class="grid2">
+  <section><h2 class="sec">Latest activity <small id="actCount"></small></h2><div id="activity"></div></section>
+  <aside>
+    <div class="card"><h2 class="sec">Coverage by firm type</h2><div class="bars" id="bars"></div></div>
+    <div class="card"><h2 class="sec">Active projects</h2><div id="projs"></div></div>
+  </aside>
+</div></div>`,
+firms:()=>pageHead('Firms','Sponsors, strategics, lenders and companies CMD covers.',`<button class="btn ghost" data-act="new-firm">Add firm</button>`)+
+`<div class="wrap band"><div class="toolbar"><input type="search" id="firmQ" placeholder="Search firms" aria-label="Search firms">
+<select id="fType" aria-label="Filter by type">${opts(TYPES,'','All types')}</select><select id="fStatus" aria-label="Filter by status">${opts(STATUSES,'','Any status')}</select></div><div id="list"></div></div>`,
+contacts:()=>pageHead('Contacts','The people behind every relationship.',`<button class="btn ghost" data-act="new-contact">Add contact</button>`)+
+`<div class="wrap band"><div class="toolbar"><input type="search" id="contactQ" placeholder="Search by name, firm, title or email" aria-label="Search contacts"></div><div id="list"></div></div>`,
+notes:()=>pageHead('Notes','Calls, meetings and emails logged by the team.',`<button class="btn ghost" data-act="paste">Paste notes</button><button class="btn ghost" data-act="new-note">New note</button>`)+
+`<div class="wrap band"><div class="toolbar"><input type="search" id="noteQ" placeholder="Search notes" aria-label="Search notes">
+<select id="nKind" aria-label="Filter by type">${opts(KINDS,'','All types')}</select><select id="nProj" aria-label="Filter by project"><option value="">All projects</option></select></div><div id="list" style="max-width:860px"></div></div>`,
+firm:()=>`<section class="page-head fhead">${ARCS}<div class="wrap" id="fhead"></div></section><div class="wrap band"><div class="grid2"><section><h2 class="sec">Notes <small id="fnc"></small></h2><div id="fnotes"></div></section><aside><div class="card"><h2 class="sec" style="justify-content:space-between">Contacts <button class="linkbtn" data-act="new-contact" data-firm="${esc(S.firmId)}">Add contact</button></h2><div id="fcontacts"></div></div><div class="card"><h2 class="sec">Details</h2><div id="fdetails"></div></div></aside></div></div>`
+};
+
+function noteCard(n,showFirm=true){
+  const f=firmById(n.firmId);const cs=(n.contactIds||[]).map(contactById).filter(Boolean);
+  const link=safeUrl(n.source?.webLink);
+  return `<article class="note"><div class="nmeta"><span class="kind k-${esc(KINDS.includes(n.kind)?n.kind:'Note')}">${esc(n.kind||'Note')}</span><span class="nowrap">${esc(fmt(noteTs(n)))}</span>${n.project?`<span class="proj">${esc(n.project)}</span>`:''}${nameOf(n.authorId)?`<span>by ${esc(nameOf(n.authorId))}</span>`:''}</div>
+<h3>${esc(n.title||'Untitled note')}</h3>
+<div>${showFirm&&f?`<a class="flink" href="#firm-${esc(f.id)}">${esc(f.name)}</a>`:''}${cs.length?`<span class="with">with ${cs.map(c=>esc(c.name)).join(', ')}</span>`:''}</div>
+<div class="body clamp">${esc(n.body)}</div>
+<div class="nact"><button class="linkbtn" data-act="expand">Show more</button>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Open email</a>`:''}${S.canWrite?`<button class="linkbtn" data-act="edit-note" data-id="${esc(n.id)}">Edit</button><button class="linkbtn danger" data-act="del-note" data-id="${esc(n.id)}">Delete</button>`:''}</div></article>`;
+}
+const notLoaded=()=>`<div class="spin"><i></i>Loading the shared book…</div>`;
+
+const FILL={
+home(){
+  const wk=Date.now()-7*864e5;
+  $('#stats').innerHTML=[[S.firms.length,'Firms'],[S.contacts.length,'Contacts'],[S.notes.length,'Notes logged'],[S.notes.filter(n=>(n.createdAt||0)>=wk).length,'Notes this week']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#greet').textContent=greet();
+  homeSearch();
+  const ns=sortedNotes().slice(0,12);
+  $('#actCount').textContent=S.notes.length?`${Math.min(12,S.notes.length)} most recent`:'';
+  $('#activity').innerHTML=!loaded()&&!ns.length?notLoaded():ns.length?ns.map(n=>noteCard(n)).join(''):`<div class="empty"><b>The book is empty.</b>Use the Send to CRM button in Outlook, drag an email onto this page, paste call notes, or add a firm to get started.<div class="foot" style="justify-content:center"><button class="btn primary" data-act="upload">Add email</button><button class="btn" data-act="new-firm">Add firm</button></div></div>`;
+  const counts=TYPES.map(t=>[t,S.firms.filter(f=>f.type===t).length]).filter(r=>r[1]);const mx=Math.max(1,...counts.map(r=>r[1]));
+  $('#bars').innerHTML=counts.length?counts.map(([t,c])=>`<div class="r"><span>${esc(t)}</span><span class="t"><i style="width:${(c/mx*100).toFixed(1)}%"></i></span><span class="n">${c}</span></div>`).join(''):`<p class="muted" style="margin:0">Firms you add will be counted here by type.</p>`;
+  const ps=projects();
+  $('#projs').innerHTML=ps.length?ps.map(p=>{const c=S.notes.filter(n=>n.project===p).length;return `<a href="#notes" data-act="proj" data-p="${esc(p)}" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(p)}</span><span class="muted">${c} note${c===1?'':'s'}</span></a>`}).join(''):`<p class="muted" style="margin:0">Tag notes with a project, like Project Silo, to group them here.</p>`;
+},
+firms(){
+  const q=low(S.q.firms);
+  let rows=S.firms.filter(f=>(!S.f.type||f.type===S.f.type)&&(!S.f.status||f.status===S.f.status)&&(!q||[f.name,f.type,f.sector,f.hq,f.coverage,f.domain].some(v=>low(v).includes(q))));
+  rows=rows.map(f=>({f,t:lastTouch(f.id),c:S.contacts.filter(c=>c.firmId===f.id).length})).sort((a,b)=>b.t-a.t||low(a.f.name).localeCompare(low(b.f.name)));
+  $('#list').innerHTML=!loaded()&&!S.firms.length?notLoaded():!rows.length?`<div class="empty"><b>${S.firms.length?'No firms match.':'No firms yet.'}</b>${S.firms.length?'Try a different search or filter.':'Add a firm, or drop in an email and the agent will create it.'}</div>`:
+  `<table class="tbl stack"><thead><tr><th>Firm</th><th>Type</th><th>Sector</th><th>HQ</th><th>Status</th><th>Contacts</th><th>Last touch</th></tr></thead><tbody>${rows.map(({f,t,c})=>`<tr class="row" data-act="open-firm" data-id="${esc(f.id)}"><td class="nm"><a href="#firm-${esc(f.id)}">${esc(f.name)}</a></td><td>${esc(f.type)}</td><td>${esc(f.sector)}</td><td>${esc(f.hq)}</td><td>${f.status?`<span class="chip s-${esc(f.status)}">${esc(f.status)}</span>`:''}</td><td class="num">${c}</td><td class="num">${esc(fmt(t))||'<span class="muted">None</span>'}</td></tr>`).join('')}</tbody></table>`;
+},
+contacts(){
+  const q=low(S.q.contacts);
+  const rows=S.contacts.map(c=>({c,f:firmById(c.firmId),t:contactTouch(c.id)})).filter(({c,f})=>!q||[c.name,c.title,c.email,c.phone,f?.name].some(v=>low(v).includes(q))).sort((a,b)=>b.t-a.t||low(a.c.name).localeCompare(low(b.c.name)));
+  $('#list').innerHTML=!loaded()&&!S.contacts.length?notLoaded():!rows.length?`<div class="empty"><b>${S.contacts.length?'No contacts match.':'No contacts yet.'}</b>${S.contacts.length?'Try another search.':'Contacts are added when you log emails, or add one by hand.'}</div>`:
+  `<table class="tbl stack"><thead><tr><th>Name</th><th>Title</th><th>Firm</th><th>Email</th><th>Phone</th><th>Last touch</th><th></th></tr></thead><tbody>${rows.map(({c,f,t})=>`<tr><td class="nm">${esc(c.name)}</td><td>${esc(c.title)}</td><td>${f?`<a href="#firm-${esc(f.id)}">${esc(f.name)}</a>`:'<span class="muted">Unassigned</span>'}</td><td style="overflow-wrap:anywhere">${esc(c.email)}</td><td class="nowrap">${esc(c.phone)}</td><td class="num">${esc(fmt(t))}</td><td>${S.canWrite?`<button class="linkbtn" data-act="edit-contact" data-id="${esc(c.id)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table>`;
+},
+notes(){
+  const sel=$('#nProj');if(document.activeElement!==sel){const ps=projects();sel.innerHTML=`<option value="">All projects</option>`+ps.map(p=>`<option${p===S.f.proj?' selected':''}>${esc(p)}</option>`).join('')}
+  $('#nKind').value=S.f.kind;
+  const q=low(S.q.notes);
+  const ns=sortedNotes().filter(n=>(!S.f.kind||n.kind===S.f.kind)&&(!S.f.proj||n.project===S.f.proj)&&(!q||[n.title,n.body,n.project,firmById(n.firmId)?.name,...(n.contactIds||[]).map(i=>contactById(i)?.name)].some(v=>low(v).includes(q))));
+  $('#list').innerHTML=!loaded()&&!S.notes.length?notLoaded():ns.length?ns.slice(0,200).map(n=>noteCard(n)).join(''):`<div class="empty"><b>${S.notes.length?'No notes match.':'No notes yet.'}</b>${S.notes.length?'Try another search or filter.':'Drop in an email or paste your call notes.'}</div>`;
+},
+firm(){
+  const f=firmById(S.firmId);
+  if(!f){$('#fhead').innerHTML=`<div><h1>${loaded()?'Firm not found':'Loading…'}</h1><p>${loaded()?'It may have been deleted.':''}</p></div>`;['#fnotes','#fcontacts','#fdetails'].forEach(s=>$(s).innerHTML='');return}
+  const web=safeUrl(f.website);const ns=sortedNotes().filter(n=>n.firmId===f.id);const cs=S.contacts.filter(c=>c.firmId===f.id).sort((a,b)=>low(a.name).localeCompare(low(b.name)));
+  $('#fhead').innerHTML=`<div><h1>${esc(f.name)}</h1><div class="meta">${[f.type,f.sector,f.hq].filter(Boolean).map(esc).join('<span>·</span>')}${f.status?`<span class="chip s-${esc(f.status)}">${esc(f.status)}</span>`:''}${web?`<a href="${esc(web)}" target="_blank" rel="noopener">${esc(domainOf(web))}</a>`:''}</div></div>
+  <div class="acts">${S.canWrite?`<button class="btn ghost" data-act="new-note" data-firm="${esc(f.id)}">Log note</button><button class="btn ghost" data-act="edit-firm" data-id="${esc(f.id)}">Edit</button>`:''}</div>`;
+  $('#fnc').textContent=ns.length?`${ns.length} logged`:'';
+  $('#fnotes').innerHTML=ns.length?ns.map(n=>noteCard(n,false)).join(''):`<div class="empty"><b>No notes on ${esc(f.name)} yet.</b>Log a call or drop in an email thread.</div>`;
+  $('#fcontacts').innerHTML=cs.length?cs.map(c=>`<div class="person"><div class="av">${esc(initials(c.name))}</div><div><b>${esc(c.name)}</b><div class="d">${esc(c.title)}</div><div class="d">${esc(c.email)}${c.email&&c.phone?' · ':''}${esc(c.phone)}</div>${S.canWrite?`<button class="linkbtn" data-act="edit-contact" data-id="${esc(c.id)}">Edit</button>`:''}</div></div>`).join(''):`<p class="muted" style="margin:0">No contacts yet.</p>`;
+  $('#fdetails').innerHTML=`<dl class="kv"><dt>CMD coverage</dt><dd>${esc(f.coverage)||'<span class="muted">Not set</span>'}</dd><dt>Last touch</dt><dd>${esc(fmt(lastTouch(f.id)))||'<span class="muted">None</span>'}</dd><dt>Added by</dt><dd>${esc(nameOf(f.createdBy))||'<span class="muted">Unknown</span>'}${f.createdAt?' on '+esc(fmt(f.createdAt)):''}</dd></dl>${f.description?`<p class="body" style="margin-top:12px">${esc(f.description)}</p>`:''}${S.canWrite?`<div class="nact"><button class="linkbtn danger" data-act="del-firm" data-id="${esc(f.id)}">Delete firm</button></div>`:''}`;
+}
+};
+
+function homeSearch(){
+  const q=low(S.q.home).trim();const box=$('#homeRes');if(!box)return;
+  if(!q){box.innerHTML='';return}
+  const fs=S.firms.filter(f=>[f.name,f.domain,f.sector,f.type].some(v=>low(v).includes(q))).slice(0,6);
+  const cs=S.contacts.filter(c=>[c.name,c.email,c.title].some(v=>low(v).includes(q))).slice(0,6);
+  const ns=sortedNotes().filter(n=>[n.title,n.body,n.project].some(v=>low(v).includes(q))).slice(0,6);
+  const items=[...fs.map(f=>`<a href="#firm-${esc(f.id)}">${esc(f.name)}<span>Firm · ${esc(f.type||'')}</span></a>`),
+    ...cs.map(c=>{const f=firmById(c.firmId);return `<a href="${f?'#firm-'+esc(f.id):'#contacts'}">${esc(c.name)}<span>${esc([c.title,f?.name].filter(Boolean).join(', '))}</span></a>`}),
+    ...ns.map(n=>{const f=firmById(n.firmId);return `<a href="${f?'#firm-'+esc(f.id):'#notes'}">${esc(n.title||'Note')}<span>${esc([n.kind,f?.name,fmt(noteTs(n))].filter(Boolean).join(' · '))}</span></a>`})];
+  box.innerHTML=`<div class="results">${items.length?items.join(''):`<a href="#home" style="pointer-events:none">No matches for “${esc(S.q.home)}”</a>`}</div>`;
+}
+
+/* ---------- forms ---------- */
+function firmForm(f={}){return `<form class="form" data-form="firm" data-id="${esc(f.id||'')}">
+<label class="full">Firm name<input name="name" required value="${esc(f.name)}"></label>
+<label>Type<select name="type">${opts(TYPES,f.type,'Choose')}</select></label>
+<label>Sector<select name="sector">${opts(SECTORS,f.sector,'Choose')}</select></label>
+<label>Headquarters<input name="hq" value="${esc(f.hq)}" placeholder="Chicago, IL"></label>
+<label>Website<input name="website" value="${esc(f.website)}" placeholder="example.com"></label>
+<label>Relationship status<select name="status">${opts(STATUSES,f.status||'Active')}</select></label>
+<label>CMD coverage<input name="coverage" value="${esc(f.coverage)}" placeholder="Banker who owns the relationship"></label>
+<label class="full">Description<textarea name="description" style="min-height:90px">${esc(f.description)}</textarea></label>
+<div class="foot full"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save firm</button></div></form>`}
+function contactForm(c={}){return `<form class="form" data-form="contact" data-id="${esc(c.id||'')}">
+<label>Name<input name="name" required value="${esc(c.name)}"></label>
+<label>Firm<select name="firmId">${firmOptions(c.firmId)}</select></label>
+<label>Title<input name="title" value="${esc(c.title)}"></label>
+<label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
+<label>Phone<input name="phone" value="${esc(c.phone)}"></label>
+<label>Location<input name="location" value="${esc(c.location)}"></label>
+<div class="foot full">${c.id?`<button type="button" class="btn danger" data-act="del-contact" data-id="${esc(c.id)}" style="margin-right:auto">Delete</button>`:''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save contact</button></div></form>`}
+function firmOptions(sel){return `<option value="">No firm</option>`+[...S.firms].sort((a,b)=>low(a.name).localeCompare(low(b.name))).map(f=>`<option value="${esc(f.id)}"${f.id===sel?' selected':''}>${esc(f.name)}</option>`).join('')}
+function contactChecks(firmId,selected=[]){const cs=S.contacts.filter(c=>firmId&&c.firmId===firmId);return cs.length?`<div class="checks">${cs.map(c=>`<label><input type="checkbox" name="cids" value="${esc(c.id)}"${selected.includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join('')}</div>`:`<span class="sub">${firmId?'No contacts at this firm yet.':'Pick a firm to tag its people.'}</span>`}
+function noteForm(n={}){return `<form class="form" data-form="note" data-id="${esc(n.id||'')}">
+<label class="full">Headline<input name="title" required value="${esc(n.title)}" placeholder="Intro call on add-on strategy"></label>
+<label>Type<select name="kind">${opts(KINDS,n.kind||'Call')}</select></label>
+<label>Date<input name="date" type="date" value="${esc(n.date||today())}"></label>
+<label>Firm<select name="firmId" id="nf-firm">${firmOptions(n.firmId)}</select></label>
+<label>Project<input name="project" list="projlist" value="${esc(n.project)}" placeholder="Project Silo"><datalist id="projlist">${projects().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
+<fieldset class="full"><legend>People on the call</legend><div id="nf-cs">${contactChecks(n.firmId,n.contactIds||[])}</div></fieldset>
+<label class="full">Notes<textarea name="body" placeholder="- Topic: detail">${esc(n.body)}</textarea></label>
+<div class="foot full"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save note</button></div></form>`}
+
+async function onSubmit(form){
+  const fd=new FormData(form);const g=k=>String(fd.get(k)||'').trim();const id=form.dataset.id;const now=Date.now();
+  const kind=form.dataset.form;
+  const btn=form.querySelector('button.primary');if(btn){btn.disabled=true}
+  let ok=false;
+  if(kind==='firm'){
+    const ex=id?firmById(id):null;const nid=id||uid('f');
+    ok=await write('firms/'+nid,{name:g('name'),type:g('type'),sector:g('sector'),hq:g('hq'),website:g('website'),domain:domainOf(g('website'))||ex?.domain||'',status:g('status'),coverage:g('coverage'),description:g('description'),createdAt:ex?.createdAt||now,createdBy:ex?.createdBy||S.me,updatedAt:now});
+    if(ok){closeModal();toast(id?'Firm updated':'Firm added');if(!id)location.hash='firm-'+nid}
+  }else if(kind==='contact'){
+    const ex=id?contactById(id):null;
+    ok=await write('contacts/'+(id||uid('c')),{name:g('name'),firmId:g('firmId'),title:g('title'),email:g('email').toLowerCase(),phone:g('phone'),location:g('location'),createdAt:ex?.createdAt||now,createdBy:ex?.createdBy||S.me,updatedAt:now});
+    if(ok){closeModal();toast(id?'Contact updated':'Contact added')}
+  }else if(kind==='note'){
+    const ex=id?S.notes.find(n=>n.id===id):null;
+    ok=await write('notes/'+(id||uid('n')),{title:g('title'),kind:g('kind'),date:g('date')||today(),firmId:g('firmId'),project:g('project'),contactIds:fd.getAll('cids').map(String),body:String(fd.get('body')||'').trim(),authorId:ex?.authorId||S.me,createdAt:ex?.createdAt||now,updatedAt:now,...(ex?.source?{source:ex.source}:{})});
+    if(ok){closeModal();toast(id?'Note updated':'Note saved to the CRM')}
+  }else if(kind==='review'){ok=await saveDraft(form,fd)}
+  if(!ok&&btn)btn.disabled=false;
+}
+
+function confirmBox(text,act,id){openModal('Please confirm',`<p style="margin:0 0 6px">${esc(text)}</p><p class="sub">This cannot be undone.</p><div class="foot"><button class="btn" data-act="close">Keep it</button><button class="btn primary" style="background:var(--danger);border-color:var(--danger)" data-act="${esc(act)}" data-id="${esc(id)}">Delete</button></div>`)}
+
+/* ---------- Upload: email / contact files, no mailbox access ---------- */
+const bytesToBin=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return s};
+const binToBytes=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
+const decodeBytes=(u8,cs)=>{try{return new TextDecoder(cs||'utf-8').decode(u8)}catch{return new TextDecoder('utf-8').decode(u8)}};
+function decodeWords(s){return String(s||'').replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g,(m,cs,enc,txt)=>{try{const bin=enc.toUpperCase()==='B'?atob(txt):txt.replace(/_/g,' ').replace(/=([0-9A-Fa-f]{2})/g,(x,h)=>String.fromCharCode(parseInt(h,16)));return decodeBytes(binToBytes(bin),cs)}catch{return txt}}).replace(/\?=\s+=\?/g,'')}
+function splitPart(bin){const m=bin.match(/\r?\n\r?\n/);const head=m?bin.slice(0,m.index):bin,body=m?bin.slice(m.index+m[0].length):'';const H={};head.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{const i=l.indexOf(':');if(i>0)H[l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim()});return {H,body}}
+function partText(H,body){
+  const te=low(H['content-transfer-encoding']),cs=(H['content-type']||'').match(/charset="?([^";]+)/i)?.[1];
+  let bin=body;
+  if(te==='base64'){try{bin=atob(body.replace(/[^A-Za-z0-9+/=]/g,''))}catch{}}
+  else if(te==='quoted-printable')bin=body.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,(x,h)=>String.fromCharCode(parseInt(h,16)));
+  return decodeBytes(binToBytes(bin),cs);
+}
+function findBody(H,body,out){
+  const ct=low(H['content-type']||'text/plain');
+  if(ct.startsWith('multipart/')){const bd=(H['content-type'].match(/boundary="?([^";]+)"?/i)||[])[1];if(!bd)return;for(const p of body.split('--'+bd).slice(1)){if(p.startsWith('--'))break;const s=splitPart(p.replace(/^\r?\n/,''));findBody(s.H,s.body,out)}}
+  else if(ct.startsWith('message/rfc822')){const s=splitPart(body);findBody(s.H,s.body,out)}
+  else if(ct.startsWith('text/plain')&&!/attachment/i.test(H['content-disposition']||'')&&!out.plain)out.plain=partText(H,body);
+  else if(ct.startsWith('text/html')&&!/attachment/i.test(H['content-disposition']||'')&&!out.html)out.html=partText(H,body);
+}
+function parseEml(u8){
+  const {H,body}=splitPart(bytesToBin(u8));const out={};findBody(H,body,out);
+  const text=out.plain||(out.html?htmlToText(out.html):'');
+  return {from:decodeWords(H.from),to:decodeWords(H.to),cc:decodeWords(H.cc),date:H.date||'',subject:decodeWords(H.subject),messageId:(H['message-id']||'').replace(/[<>]/g,''),text};
+}
+function msgText(u8){
+  // Outlook .msg is a binary container: pull readable text runs out of it for the agent
+  const runs=[];const re=/[\x20-\x7E -ÿ‐-‧\r\n\t]{6,}/g;
+  for(const s of [new TextDecoder('utf-16le').decode(u8.byteLength%2?u8.subarray(0,u8.byteLength-1):u8),bytesToBin(u8)])for(const m of s.match(re)||[]){const t=m.trim();if(/[a-z]{3}/i.test(t)&&!/^[A-Z0-9_ ]+$/.test(t))runs.push(t)}
+  const seen=new Set();return runs.filter(r=>{const k=r.slice(0,120);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>b.length-a.length).slice(0,60).join('\n\n');
+}
+function parseVcf(t){const g=k=>(t.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','im'))||[])[1]?.trim()||'';return {name:g('FN')||g('N').split(';').reverse().join(' ').trim(),org:g('ORG').split(';')[0],title:g('TITLE'),email:g('EMAIL'),phone:g('TEL'),url:g('URL')}}
+function htmlToText(h){
+  const marked=String(h||'').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d|\/table)[^>]*>/gi,'$&\n');
+  const doc=new DOMParser().parseFromString(marked,'text/html');doc.querySelectorAll('style,script,head').forEach(n=>n.remove());
+  return (doc.body?.textContent||'').replace(/ /g,' ').replace(/[ \t]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim();
+}
+const addrOf=s=>(String(s||'').match(/[\w.+'-]+@[\w-]+(\.[\w-]+)+/)||[''])[0].toLowerCase();
+const nameFrom=s=>String(s||'').replace(/<[^>]*>/,'').replace(/"/g,'').trim();
+function handleAddin(b64){
+  let e;try{e=JSON.parse(decodeURIComponent(escape(atob(b64))))}catch{return toast('That paste could not be read. Click Send to CMD CRM in Outlook again.')}
+  if(!S.canWrite)return toast('Your access is read-only.');
+  if(!$('#overlay').classList.contains('show'))openModal('Add to CRM','');
+  if(e.messageId&&S.notes.some(n=>n.source?.messageId===e.messageId))toast('Heads up: this email is already in the CRM.');
+  const from=low(e.from||''),dom=domainOf(from),notes=String(e.notes||'').trim(),body=String(e.body||'');
+  const ext=[e.from?{n:e.fromName,a:from}:null].filter(Boolean).filter(x=>!/cmdglobal\.com$/.test(x.a));
+  const iso=(e.date||'').slice(0,10)||today();
+  const fb={firm:{name:'',website:dom&&!GENERIC.test(dom)&&!/cmdglobal\.com$/.test(dom)?dom:''},contacts:ext.map(x=>({name:x.n||x.a,email:x.a})),note:{title:e.subject||'Email',kind:notes?'Call':'Email',date:/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso:today(),project:e.project||'',body:notes||body.slice(0,3500)}};
+  const text=`From: ${e.fromName||''} <${e.from||''}>\nTo: ${(e.to||[]).join('; ')}\nCc: ${(e.cc||[]).join('; ')}\nDate: ${e.date||''}\nSubject: ${e.subject||''}\n`+(notes?`\nBANKER'S CALL NOTES (primary source for the CRM note; kind is Call):\n${notes}\n`:'')+`\nEMAIL BODY:\n${body}`;
+  draftFrom(text.slice(0,14000),{type:'outlook',subject:e.subject||'',from,messageId:e.messageId||'',webLink:safeUrl(e.link)},fb,from,true);
+}
+function openUpload(){
+  if(!S.canWrite)return toast('Your access is read-only.');
+  openModal('Add to CRM',`<label class="drop" id="drop"><input type="file" id="upfile" accept=".eml,.msg,.vcf,.txt,message/rfc822,text/vcard,text/plain" hidden>
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+<b>Drop an email or contact card here</b><span>Drag a message out of Outlook (.msg or .eml) or a contact (.vcf), or click to choose a file. Only this file is read.</span></label>
+<label class="pastebox"><span>Used the <b>Send to CRM</b> button in Outlook? Click here and press Ctrl+V (Mac: ⌘V).</span><input id="addinPaste" placeholder="Paste from Outlook" aria-label="Paste from the Outlook button"></label>
+<p class="sub" style="text-align:center;margin:14px 0 6px">or</p>
+<div class="foot" style="justify-content:center;margin-top:0"><button class="btn" data-act="paste">Paste text instead</button><button class="btn" data-act="new-firm">Add a company by hand</button></div>`);
+  setTimeout(()=>$('#addinPaste')?.focus(),40);
+}
+async function handleFile(file){
+  if(!file)return;if(!S.canWrite)return toast('Your access is read-only.');
+  if(file.size>15e6)return toast('That file is over 15 MB. Save the email without attachments and try again.');
+  if(!$('#overlay').classList.contains('show'))openModal('Add to CRM','');
+  setModal(spinner('Reading '+file.name+'…'));
+  const u8=new Uint8Array(await file.arrayBuffer());const ext=low(file.name.split('.').pop());
+  if(ext==='vcf'||/vcard/.test(file.type)){
+    const t=decodeBytes(u8);const v=parseVcf(t);
+    const fb={firm:{name:v.org,website:v.url||(domainOf(v.email)&&!GENERIC.test(domainOf(v.email))?domainOf(v.email):'')},contacts:[{name:v.name,title:v.title,email:v.email,phone:v.phone}],note:{title:'Contact added: '+(v.name||file.name),kind:'Note',date:today(),project:'',body:''}};
+    return draftFrom(t.slice(0,6000),{type:'upload',fileName:file.name},fb,v.email,false);
+  }
+  let e;
+  if(ext==='msg'){const t=msgText(u8);const em=[...new Set((t.match(/[\w.+'-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase()))];e={from:em.find(x=>!/cmdglobal\.com$/.test(x))||em[0]||'',subject:file.name.replace(/\.msg$/i,''),date:'',messageId:'',text:t,raw:true}}
+  else if(ext==='eml'||/rfc822/.test(file.type))e=parseEml(u8);
+  else e={from:'',subject:file.name,date:'',messageId:'',text:decodeBytes(u8)};
+  if(e.messageId&&S.notes.some(n=>n.source?.messageId===e.messageId)){toast('Heads up: this email is already in the CRM.')}
+  const from=addrOf(e.from),d=e.date?new Date(e.date):null,iso=d&&!isNaN(d)?d.toISOString().slice(0,10):today();
+  const text=(e.raw?`File: ${file.name}\n(Text recovered from an Outlook .msg file; headers and body may be out of order.)\n\n`:`From: ${e.from}\nTo: ${e.to||''}\nCc: ${e.cc||''}\nDate: ${e.date}\nSubject: ${e.subject}\n\n`)+e.text;
+  const dom=domainOf(from);
+  const fb={firm:{name:'',website:dom&&!GENERIC.test(dom)&&!/cmdglobal\.com$/.test(dom)?dom:''},contacts:from&&!/cmdglobal\.com$/.test(from)?[{name:nameFrom(e.from)||from,email:from}]:[],note:{title:e.subject||'Email',kind:'Email',date:iso,project:'',body:e.text.slice(0,3500)}};
+  draftFrom(text.slice(0,14000),{type:'upload',fileName:file.name,subject:e.subject||'',from,messageId:e.messageId||''},fb,from,true);
+}
+function openPaste(){
+  if(!S.canWrite)return toast('Your access is read-only.');
+  openModal('Paste notes',`<form class="form" data-form="paste"><label class="full">Your notes, a transcript or an email thread<textarea name="t" style="min-height:260px" placeholder="Call w/ Jane Doe, Partner at Akoya Capital…"></textarea></label><p class="sub full" style="margin:0">${sample?'The agent pulls out the firm, the people and a clean note. You check everything before it saves.':'AI structuring is not available in this view, so the text will go in as written.'}</p><div class="foot full"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">${sample?'Structure with AI':'Continue'}</button></div></form>`);
+}
+async function draftFrom(text,source,fallback,senderEmail,saveNote=true){
+  let d=fallback;
+  if(sample){
+    setModal(spinner('The agent is pulling out the firm, people and key points…'));
+    const firmList=S.firms.slice(0,200).map(f=>f.name).join('; ');
+    const prompt=`You are the CRM intake agent for CMD Global Partners, a boutique M&A advisory bank. From the material below, extract the external counterparty firm, the external people involved, and one concise CRM note.
+Rules:
+- Ignore anyone at CMD Global Partners (cmdglobal.com). They are internal.
+- Ignore legal disclaimers, safelinks, signatures' boilerplate and quoted marketing text.
+- firm.type must be one of: ${TYPES.join(', ')}. firm.sector must be one of: ${SECTORS.join(', ')}. Use "" if unknown.
+- If the material has BANKER'S CALL NOTES, build note.body mainly from them (they are the record of the call); use the email only for context. Set note.kind to Call.
+- If the firm matches one already in the CRM, use that exact name. Existing firms: ${firmList||'none yet'}.
+- note.kind is one of Email, Call, Meeting, Note. note.date is YYYY-MM-DD. note.project is a CMD project codename like "Project Silo" only if it appears, else "".
+- note.body: 3 to 8 lines, each starting with "- ", telegraphic fragments in the form "Topic: detail". Keep figures, asks, timing and next steps. No prose recap. Never use em dashes.
+Return only JSON of this shape:
+{"firm":{"name":"","type":"","sector":"","hq":"","website":""},"contacts":[{"name":"","title":"","email":"","phone":""}],"note":{"title":"","kind":"","date":"","project":"","body":""}}
+
+MATERIAL:
+${text}`;
+    try{const v=await sample.json(prompt,{modelTier:'default'});if(v&&typeof v==='object')d={firm:{...fallback.firm,...(v.firm||{})},contacts:Array.isArray(v.contacts)?v.contacts:fallback.contacts,note:{...fallback.note,...(v.note||{})}}}
+    catch(e){if(e?.code==='not_granted')sample=null;toast('The agent could not structure this one, so the raw text is loaded.')}
+  }
+  if(fallback.note.project&&!d.note.project)d.note.project=fallback.note.project;
+  d.note.kind=KINDS.includes(d.note.kind)?d.note.kind:fallback.note.kind;
+  d.contacts=(d.contacts||[]).filter(c=>c&&(c.name||c.email)&&!/cmdglobal\.com$/i.test(c.email||''));
+  // match firm: name, then domain
+  const fname=low(d.firm.name).trim(),dom=domainOf(d.firm.website)||domainOf(senderEmail);
+  let match=S.firms.find(f=>fname&&low(f.name).trim()===fname)||(dom&&!GENERIC.test(dom)&&!/cmdglobal\.com$/.test(dom)?S.firms.find(f=>f.domain===dom):null);
+  O.draft={...d,source,saveNote,matchId:match?.id||''};
+  showReview();
+}
+function showReview(){
+  const d=O.draft;const isNew=!d.matchId;
+  setModal(`<form class="form" data-form="review">
+<fieldset class="full"><legend>Firm</legend><div class="form">
+<label class="full">Save under<select name="firmChoice" id="rf-firm"><option value="__new"${isNew?' selected':''}>New firm${d.firm.name?': '+esc(d.firm.name):''}</option><option value="__none">No firm</option>${[...S.firms].sort((a,b)=>low(a.name).localeCompare(low(b.name))).map(f=>`<option value="${esc(f.id)}"${f.id===d.matchId?' selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
+<div class="full form" id="rf-new" style="${isNew?'':'display:none'}">
+<label>Firm name<input name="fname" value="${esc(d.firm.name)}"></label><label>Website<input name="fweb" value="${esc(d.firm.website)}"></label>
+<label>Type<select name="ftype">${opts(TYPES,d.firm.type,'Choose')}</select></label><label>Sector<select name="fsector">${opts(SECTORS,d.firm.sector,'Choose')}</select></label>
+<label class="full">Headquarters<input name="fhq" value="${esc(d.firm.hq)}"></label></div></div></fieldset>
+<fieldset class="full"><legend>People</legend>${d.contacts.length?d.contacts.map((c,i)=>{const ex=S.contacts.find(x=>c.email&&low(x.email)===low(c.email));return `<div class="crow"><input type="checkbox" name="ci" value="${i}" checked aria-label="Include ${esc(c.name)}"><input name="cn${i}" value="${esc(c.name)}" placeholder="Name" aria-label="Name"><input name="ct${i}" value="${esc(c.title)}" placeholder="Title" aria-label="Title"><input name="ce${i}" value="${esc(c.email)}" placeholder="Email" aria-label="Email"><input name="cp${i}" value="${esc(c.phone)}" placeholder="Phone" aria-label="Phone">${ex?`<span class="incrm" style="grid-column:2/-1">Already in the CRM as ${esc(ex.name)}; the note will link to them.</span>`:''}</div>`}).join(''):'<span class="sub">No external people found.</span>'}</fieldset>
+<label class="full" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" name="saveNote" id="rf-sn" style="width:18px;height:18px;min-height:auto"${d.saveNote?' checked':''}>Also save a note</label>
+<div class="full form" id="rf-note" style="${d.saveNote?'':'display:none'}">
+<label class="full">Headline<input name="title" value="${esc(d.note.title)}"></label>
+<label>Type<select name="kind">${opts(KINDS,d.note.kind)}</select></label>
+<label>Date<input type="date" name="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(d.note.date||'')?d.note.date:today())}"></label>
+<label class="full">Project<input name="project" list="projlist2" value="${esc(d.note.project)}" placeholder="Optional"><datalist id="projlist2">${projects().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
+<label class="full">Note<textarea name="body">${esc(d.note.body)}</textarea></label></div>
+<div class="foot full">${d.source?.type==='upload'?'<button type="button" class="btn" data-act="upload" style="margin-right:auto">Start over</button>':''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save to CRM</button></div></form>`);
+}
+async function saveDraft(form,fd){
+  const g=k=>String(fd.get(k)||'').trim();const now=Date.now();const d=O.draft;
+  let firmId='';const choice=g('firmChoice');
+  if(choice==='__new'){
+    if(!g('fname')){toast('Give the new firm a name, or choose No firm.');return false}
+    const dupe=S.firms.find(f=>low(f.name).trim()===low(g('fname')));
+    if(dupe)firmId=dupe.id;else{firmId=uid('f');if(!await write('firms/'+firmId,{name:g('fname'),type:g('ftype'),sector:g('fsector'),hq:g('fhq'),website:g('fweb'),domain:domainOf(g('fweb')),status:'Active',coverage:'',description:'',createdAt:now,createdBy:S.me,updatedAt:now}))return false}
+  }else if(choice!=='__none')firmId=choice;
+  const cids=[];
+  for(const i of fd.getAll('ci').map(Number)){
+    const name=g('cn'+i),email=g('ce'+i).toLowerCase();if(!name&&!email)continue;
+    const ex=S.contacts.find(x=>(email&&low(x.email)===email)||(!email&&name&&low(x.name)===low(name)&&x.firmId===firmId));
+    if(ex){cids.push(ex.id);continue}
+    const cid=uid('c');
+    if(await write('contacts/'+cid,{name:name||email,firmId,title:g('ct'+i),email,phone:g('cp'+i),location:'',createdAt:now,createdBy:S.me,updatedAt:now}))cids.push(cid);
+  }
+  if(!fd.get('saveNote')){closeModal();O.draft=null;toast(cids.length?'Contact saved to the CRM':'Saved to the CRM');if(firmId)location.hash='firm-'+firmId;return true}
+  if(!g('title')){toast('Give the note a headline.');return false}
+  const ok=await write('notes/'+uid('n'),{title:g('title'),kind:g('kind'),date:g('date')||today(),firmId,project:g('project'),contactIds:cids,body:String(fd.get('body')||'').trim(),authorId:S.me,createdAt:now,updatedAt:now,...(d?.source?{source:d.source}:{})});
+  if(ok){closeModal();O.draft=null;toast('Saved to the CRM');if(firmId)location.hash='firm-'+firmId}
+  return ok;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act,id=t.dataset.id;
+  if(a==='open-firm'){if(ev.target.closest('a'))return;location.hash='firm-'+id;return}
+  if(t.tagName==='A'&&a!=='proj')return;
+  ev.preventDefault();
+  if(a==='close')closeModal();
+  else if(a==='upload')openUpload();
+  else if(a==='me')openModal('You',meForm());
+  else if(a==='signout'){closeModal();await sb.auth.signOut()}
+  else if(a==='paste')openPaste();
+  else if(a==='new-firm')openModal('Add firm',firmForm());
+  else if(a==='edit-firm')openModal('Edit firm',firmForm(firmById(id)||{}));
+  else if(a==='new-contact')openModal('Add contact',contactForm({firmId:t.dataset.firm||''}));
+  else if(a==='edit-contact')openModal('Edit contact',contactForm(contactById(id)||{}));
+  else if(a==='new-note')openModal('New note',noteForm({firmId:t.dataset.firm||S.firmId||''}));
+  else if(a==='edit-note')openModal('Edit note',noteForm(S.notes.find(n=>n.id===id)||{}));
+  else if(a==='expand'){const b=t.closest('.note').querySelector('.body');const c=b.classList.toggle('clamp');t.textContent=c?'Show more':'Show less'}
+  else if(a==='proj'){S.f.proj=t.dataset.p;S.f.kind='';location.hash='notes';if(S.view==='notes')render()}
+  else if(a==='del-note')confirmBox('Delete this note for everyone at CMD?','do-del-note',id);
+  else if(a==='del-contact')confirmBox(`Delete ${contactById(id)?.name||'this contact'}? Notes that mention them stay.`,'do-del-contact',id);
+  else if(a==='del-firm'){const f=firmById(id);const nc=S.contacts.filter(c=>c.firmId===id).length,nn=S.notes.filter(n=>n.firmId===id).length;confirmBox(`Delete ${f?.name||'this firm'} along with its ${nc} contact${nc===1?'':'s'} and ${nn} note${nn===1?'':'s'}?`,'do-del-firm',id)}
+  else if(a==='do-del-note'){t.disabled=true;if(await del('notes/'+id)){closeModal();toast('Note deleted')}}
+  else if(a==='do-del-contact'){t.disabled=true;if(await del('contacts/'+id)){closeModal();toast('Contact deleted')}}
+  else if(a==='do-del-firm'){t.disabled=true;for(const n of S.notes.filter(n=>n.firmId===id))await del('notes/'+n.id);for(const c of S.contacts.filter(c=>c.firmId===id))await del('contacts/'+c.id);if(await del('firms/'+id)){closeModal();toast('Firm deleted');location.hash='firms'}}
+});
+document.addEventListener('submit',ev=>{
+  const f=ev.target;ev.preventDefault();
+  if(f.dataset.form==='me'){const n=String(new FormData(f).get('name')||'').trim();if(!n)return;S.me=n;ls.set(NAME_KEY,n);closeModal();toast('Thanks, '+n.split(' ')[0]);render();return}
+  if(f.id==='lockForm')return;
+  if(f.dataset.form==='paste'){const txt=String(new FormData(f).get('t')||'').trim();if(!txt)return toast('Paste some notes first.');draftFrom(txt.slice(0,14000),null,{firm:{name:'',website:''},contacts:[],note:{title:'Call notes',kind:'Call',date:today(),project:'',body:txt}},'');return}
+  onSubmit(f);
+});
+document.addEventListener('input',ev=>{
+  const id=ev.target.id;
+  if(id==='homeQ'){S.q.home=ev.target.value;homeSearch()}
+  else if(id==='firmQ'){S.q.firms=ev.target.value;FILL.firms()}
+  else if(id==='contactQ'){S.q.contacts=ev.target.value;FILL.contacts()}
+  else if(id==='noteQ'){S.q.notes=ev.target.value;FILL.notes()}
+});
+document.addEventListener('change',ev=>{
+  const id=ev.target.id;
+  if(id==='fType'){S.f.type=ev.target.value;FILL.firms()}
+  else if(id==='fStatus'){S.f.status=ev.target.value;FILL.firms()}
+  else if(id==='nKind'){S.f.kind=ev.target.value;FILL.notes()}
+  else if(id==='nProj'){S.f.proj=ev.target.value;FILL.notes()}
+  else if(id==='nf-firm'){const keep=[...document.querySelectorAll('#nf-cs input:checked')].map(i=>i.value);$('#nf-cs').innerHTML=contactChecks(ev.target.value,keep)}
+  else if(id==='upfile'){handleFile(ev.target.files[0])}
+  else if(id==='rf-sn'){$('#rf-note').style.display=ev.target.checked?'':'none'}
+  else if(id==='rf-firm'){$('#rf-new').style.display=ev.target.value==='__new'?'':'none'}
+});
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,ev=>{if(![...(ev.dataTransfer?.types||[])].includes('Files'))return;ev.preventDefault();document.body.classList.add('dragging')}));
+document.addEventListener('dragleave',ev=>{if(!ev.relatedTarget)document.body.classList.remove('dragging')});
+document.addEventListener('drop',ev=>{if(!ev.dataTransfer?.files?.length)return;ev.preventDefault();document.body.classList.remove('dragging');handleFile(ev.dataTransfer.files[0])});
+document.addEventListener('paste',ev=>{const t=(ev.clipboardData?.getData('text')||'').trim();const m=t.match(/^CMD-CRM-EMAIL:([A-Za-z0-9+/=\s]+)$/);if(!m)return;ev.preventDefault();handleAddin(m[1].replace(/\s/g,''))});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').classList.contains('show'))closeModal()});
+$('#overlay').addEventListener('click',ev=>{if(ev.target.id==='overlay')closeModal()});
+
+/* ---------- team password (Supabase auth) ---------- */
+function showLock(){
+  if($('#lock'))return;
+  started=false;
+  const el=document.createElement('div');el.className='lock';el.id='lock';
+  el.innerHTML=`${ARCS}<div class="lockbox"><div class="brand"><b>CMD</b><span>Global<br>Partners</span></div><h1>Relationship CRM</h1><p>Internal to CMD Global Partners. Enter the team password.</p>
+<form id="lockForm"><input id="lockPw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="btn primary">Unlock</button><div class="lockmsg" id="lockMsg" role="alert"></div></form></div>`;
+  document.body.appendChild(el);setTimeout(()=>$('#lockPw')?.focus(),50);
+  $('#lockForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();ev.stopPropagation();
+    const msg=$('#lockMsg'),btn=ev.target.querySelector('button');btn.disabled=true;msg.textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:CONFIG.teamEmail,password:$('#lockPw').value});
+    btn.disabled=false;
+    if(error){$('#lockPw').value='';msg.textContent=/rate|many/i.test(error.message)?'Too many tries. Wait a minute and try again.':'That password is not right.';return}
+    el.remove();start();
+  });
+}
+function meForm(){return `<form class="form" data-form="me"><label class="full">Your name<input name="name" required value="${esc(S.me)}" placeholder="Ibrahim Obeid"></label><p class="sub full" style="margin:0">Shown on the notes and records you add. Saved on this device only.</p>
+<div class="foot full"><button type="button" class="btn danger" data-act="signout" style="margin-right:auto">Sign out</button><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save</button></div></form>`}
+function start(){
+  if(started)return;started=true;
+  $('#gateBtn').hidden=false;
+  route();loadAll().then(live);
+  if(!S.me)setTimeout(()=>openModal('Welcome to the CMD CRM',meForm()),300);
+}
+
+/* ---------- boot ---------- */
+(async()=>{
+  if(!window.supabase||CONFIG.url.includes('YOUR-')){$('#main').innerHTML=`<div class="wrap band"><div class="empty"><b>Almost there.</b>This CRM has not been connected to its database yet.</div></div>`;return}
+  sb=window.supabase.createClient(CONFIG.url,CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  S.me=ls.get(NAME_KEY);
+  const {data}=await sb.auth.getSession();
+  if(data?.session)start();else{$('#main').innerHTML='';showLock()}
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){$('#main').innerHTML='';showLock()}});
+})();
+}
+</script>
+</body>
+</html>
